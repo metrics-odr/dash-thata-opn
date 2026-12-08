@@ -232,12 +232,20 @@ def to_brl(v) -> float:
         return 0.0
 
 
-def parse_date(v: str) -> str | None:
+def parse_date(v: str, default_year: int | None = None) -> str | None:
+    """Converte para YYYY-MM-DD. Com default_year, aceita "dd/mm" sem ano."""
     if not v:
         return None
     s = str(v).strip()
     if not s:
         return None
+    if default_year:
+        m = re.fullmatch(r"(\d{1,2})/(\d{1,2})", s)
+        if m:
+            try:
+                return datetime(default_year, int(m.group(2)), int(m.group(1))).strftime("%Y-%m-%d")
+            except ValueError:
+                return None
     m = re.match(r"(\d{4})-(\d{2})-(\d{2})", s)
     if m:
         return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
@@ -564,6 +572,10 @@ def read_sales(sales_rows, phone_attrib, email_attrib, usd_brl_rate, apd_attribs
     )
     NO_ATTRIB = {"src": "org", "camp": "(sem campanha)", "adset": "(sem conjunto)",
                  "ad": "(sem anúncio)", "d": None}
+    # Ano padrão p/ datas sem ano (ex.: "20/11"): o ano mais comum da coluna.
+    years = [parse_date(cell(r, idx["date"]))[:4] for r in sales_rows[1:]
+             if parse_date(cell(r, idx["date"]))]
+    default_year = int(max(set(years), key=years.count)) if years else datetime.now().year
     out = []
     out_apd = []
     matched = 0
@@ -589,8 +601,13 @@ def read_sales(sales_rows, phone_attrib, email_attrib, usd_brl_rate, apd_attribs
             matched += 1
         else:
             unmatched_log.append((cell(row, idx["date"]), first_last_initial(cell(row, idx["name"])), phone))
+        sale_d = parse_date(cell(row, idx["date"]), default_year)
+        if not sale_d:
+            print(f"  AVISO: venda sem data válida ({cell(row, idx['date'])!r}) — usando a data do lead",
+                  file=sys.stderr)
+            sale_d = attrib["d"]
         target.append({
-            "d": parse_date(cell(row, idx["date"])) or attrib["d"],
+            "d": sale_d,
             "src": attrib["src"], "camp": attrib["camp"], "adset": attrib["adset"], "ad": attrib["ad"],
             "vendas": 1,
             "fat": round(to_brl(cell(row, idx["ticket"])) / usd_brl_rate, 6),   # BRL -> USD nativo
