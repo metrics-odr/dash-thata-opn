@@ -558,10 +558,10 @@ def read_sales(sales_rows, phone_attrib, email_attrib, usd_brl_rate, apd_attribs
     volta exato ao Ticket da planilha. Cruza com a Central de Leads por telefone
     OU e-mail (atribuição de campanha/conjunto/anúncio). Toda linha com Ticket
     ou e-mail/telefone conta como venda; só entra Produto contendo "mba".
-    Retorna (vendas_sessao, vendas_apd). Cada venda vai para UM funil só: se o
-    contato casa com um lead de Sessão, é de Sessão; senão, se casa com um lead
-    de Aplicação (apd_attribs = (phone_attrib, email_attrib)), é da APD; sem
-    casamento nenhum fica em Sessão como "(sem campanha)" (comportamento antigo)."""
+    Retorna (vendas_sessao, vendas_apd). A Sessão conta TODAS as vendas (casou
+    com lead de Sessão → atribuição da Sessão; senão, com lead de Aplicação →
+    atribuição da APD; senão "(sem campanha)"). A APD recebe, além disso, as
+    que casam só com lead de Aplicação (apd_attribs = (phone_attrib, email_attrib))."""
     header = sales_rows[0] if sales_rows else []
     idx = header_index(
         header,
@@ -592,11 +592,11 @@ def read_sales(sales_rows, phone_attrib, email_attrib, usd_brl_rate, apd_attribs
         phone = canon_phone(cell(row, idx["phone"]))
         email = norm_email(cell(row, idx["email"]))
         attrib = attrib_for(phone_attrib, email_attrib, phone, email, NO_ATTRIB)
-        target = out
+        apd_attrib = NO_ATTRIB
         if attrib is NO_ATTRIB and apd_attribs:
-            attrib = attrib_for(apd_attribs[0], apd_attribs[1], phone, email, NO_ATTRIB)
-            if attrib is not NO_ATTRIB:
-                target = out_apd
+            apd_attrib = attrib_for(apd_attribs[0], apd_attribs[1], phone, email, NO_ATTRIB)
+            if apd_attrib is not NO_ATTRIB:
+                attrib = apd_attrib   # Sessão conta TODAS as vendas, com a atribuição da APD se for a única
         if attrib is not NO_ATTRIB:
             matched += 1
         else:
@@ -606,12 +606,15 @@ def read_sales(sales_rows, phone_attrib, email_attrib, usd_brl_rate, apd_attribs
             print(f"  AVISO: venda sem data válida ({cell(row, idx['date'])!r}) — usando a data do lead",
                   file=sys.stderr)
             sale_d = attrib["d"]
-        target.append({
+        rec = {
             "d": sale_d,
             "src": attrib["src"], "camp": attrib["camp"], "adset": attrib["adset"], "ad": attrib["ad"],
             "vendas": 1,
             "fat": round(to_brl(cell(row, idx["ticket"])) / usd_brl_rate, 6),   # BRL -> USD nativo
-        })
+        }
+        out.append(rec)                       # Visão Geral/Meta da Sessão: todas as vendas
+        if apd_attrib is not NO_ATTRIB:       # APD: as que casam com lead de Aplicação
+            out_apd.append(dict(rec))
     print(f"  vendas atribuídas a anúncio: {matched}/{total} (cruzamento telefone OU e-mail, Vendas × Central de Leads)",
           file=sys.stderr)
     print(f"  vendas ignoradas por Produto != MBA: {skipped_produto}", file=sys.stderr)

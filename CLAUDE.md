@@ -195,8 +195,9 @@ filtrando `Funil` == "Aplicação" (leads) e `Funil Nota` == "Aplicação" (agen
 os arrays ativos (`STATE.funnel`, hash `#apd-geral`/`#apd-meta`). Insights de IA só existe na Sessão.
 **Meta Ads da APD** vem de OUTRA base: `SPREADSHEET_ID_META_APD`/`GID_META_APD` em `build.py`
 (aba "Queries APD" = gid `9351468` da mesma planilha Meta Ads; vazio = APD sem gasto; também `--meta-apd-file` p/ teste local).
-Vendas (planilha MBA) vão para UM funil só: casou com lead de Sessão → Sessão; senão casou com lead
-de Aplicação → APD; sem casamento → Sessão como "(sem campanha)".
+Vendas (planilha MBA): a **Sessão conta TODAS** (casou com lead de Sessão → atribuição da Sessão; senão casou com
+lead de Aplicação → atribuição da APD, aparecendo na Meta Ads da Sessão se tiver campanha; sem casamento → "(sem campanha)").
+A APD também recebe as que casam com lead de Aplicação (mesma venda nas duas páginas).
 
 ### Convenções de campanha (do cliente)
 Campanhas usam dois prefixos — `OPN` e `OPNF` (`MAIN_PRODUCT_PREFIX = "OPN"` é
