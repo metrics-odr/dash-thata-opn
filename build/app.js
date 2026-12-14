@@ -242,7 +242,13 @@ function renderTable(cfg){
     const sel = cfg.selectable && cfg.selSet && cfg.selSet.has(r.k);
     const tds=cfg.cols.map((c,i)=>{
       const v=r.cells[c.key]; const style=[];
-      if(c.heat && ext[c.key]) style.push(`background:${heat(v,ext[c.key][0],ext[c.key][1],c.heat)}`);
+      if(c.heat && ext[c.key]){
+        const hc=heat(v,ext[c.key][0],ext[c.key][1],c.heat);
+        // célula sticky: o heat é semitransparente e, como `background` inline,
+        // anulava o fundo opaco do CSS → o conteúdo que rola aparecia por baixo.
+        // Em background-image (camada) o background-color opaco continua por baixo.
+        style.push(c.stk ? `background-image:linear-gradient(${hc},${hc})` : `background:${hc}`);
+      }
       const ss=stkStyle(c,i); if(ss) style.push(ss);
       const cls=(c.type==='dim'?'dim':'')+(c.cls&&c.cls(r)?' '+c.cls(r):'')+stkCls(c)+stkEdgeCls(c,i);
       const ttl=c.type==='html'?'':` title="${esc(fmtStd(c.type,v))}"`;
