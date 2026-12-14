@@ -291,6 +291,13 @@
     .chart-box{height:210px}
     .chart-sm{height:170px}
     .tbl-normal{max-height:220px}
+    /* tabelas legíveis no mobile: scroll lateral, 1ª coluna sticky, dimensão quebra linha */
+    .tbl-wrap{-webkit-overflow-scrolling:touch; overscroll-behavior-x:contain}
+    table.dt.dt-m th, table.dt.dt-m td{padding:7px 8px}
+    table.dt.dt-m td.dim{white-space:normal; word-break:break-word; line-height:1.25}
+    table.dt.dt-m thead th{white-space:normal; line-height:1.15; vertical-align:bottom}
+    table.dt.dt-m thead th .rsz{display:none}
+    .tbl-normal, .tbl-double{max-height:340px}
   }
 
   /* ============================ ABA RELATÓRIO ============================ */

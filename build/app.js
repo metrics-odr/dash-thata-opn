@@ -174,8 +174,10 @@ function colWidth(cfg,c){ const saved=(STATE.colw[cfg.id]||{})[c.key];
   // dimensão nunca trunca: mesmo com largura salva (redimensionada à mão numa
   // sessão anterior), nunca fica MENOR que o necessário p/ caber o nome mais
   // longo de agora — senão um nome novo/maior que o salvo volta a cortar com "…".
+  if(cfg._m && c.type==='dim') return Math.min(autoDimWidth(cfg,c),150);   // mobile: dimensão quebra linha em vez de ocupar a tela
   if(c.type==='dim'){ const auto=autoDimWidth(cfg,c); return saved?Math.max(saved,auto):auto; }
-  if(saved) return saved;
+  if(cfg._m && c.type==='date') return 92;
+  if(saved && !cfg._m) return saved;
   if(c.w) return c.w;
   if(c.type==='date') return 96;
   if(c.type==='brl') return 110;   // "R$ 1.487,42" não cabia nos 92px padrão (cortava com "…")
@@ -197,8 +199,20 @@ function stkOffsets(cols, widths){
   acc=0; for(let j=rightIdx.length-1;j>=0;j--){ const i=rightIdx[j]; rightOff[i]=acc; acc+=widths[i]; }
   return {leftOff, rightOff, lastLeft:leftIdx[leftIdx.length-1], firstRight:rightIdx[0]};
 }
+/* MOBILE (<=640px): tabelas "fit" (diárias) viram tabelas com scroll lateral e
+   colunas legíveis; só a 1ª coluna (Data/dimensão) fica sticky à esquerda.
+   Desktop NÃO é afetado (isMobile() = false). */
+const MQ_MOBILE=window.matchMedia('(max-width:640px)');
+const isMobile=()=>MQ_MOBILE.matches;
+function mobileCfg(cfg){
+  if(!isMobile() || cfg._m) return cfg;
+  const cols=cfg.cols.map((c,i)=>{ const o={...c}; delete o.stk; if(i===0) o.stk='l'; return o; });
+  return {...cfg, cols, fit:false, _m:true};
+}
 function renderTable(cfg){
+  cfg=mobileCfg(cfg);
   const table=document.getElementById(cfg.id); if(!table) return;
+  table.classList.toggle('dt-m', !!cfg._m);
   table.classList.toggle('dt-center', !!cfg.center);   // Mar01: dados centralizados
   const fit=!!cfg.fit;                                  // fit: cabe 100% da largura, sem scroll
   table.classList.toggle('dt-fit', fit);
@@ -337,6 +351,8 @@ function fitFunnelValues(){
   });
 }
 window.addEventListener('resize',()=>{ try{ fitFunnelValues(); }catch(e){} });
+// cruzou o breakpoint mobile/desktop (rotação, resize): re-renderiza p/ trocar o modo das tabelas
+MQ_MOBILE.addEventListener('change',()=>{ try{ if(typeof renderAll==='function') renderAll(); }catch(e){} });
 
 /* ---------------- charts ---------------- */
 const charts={};
